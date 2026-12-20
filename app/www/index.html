@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat Translator</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#222;--card:#fff;--bt:#2b2b2b;--bf:#fff;--ac:#1e6bd6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#17171b;--fg:#eee;--card:#25252b;--bt:#eee;--bf:#17171b;--ac:#6aa5ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Tamil",sans-serif}
+.w{max-width:520px;margin:auto;padding:12px}
+h1{font-size:21px;text-align:center;margin:4px 0 10px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;margin:0;background:var(--card);color:var(--fg);border:2px solid transparent}
+.tabs button.on{border-color:var(--ac)}
+.pg{display:none}.pg.on{display:block}
+label{font-size:13px;opacity:.8;display:block;margin:10px 0 3px}
+select,input[type=text],textarea{width:100%;padding:11px;font:inherit;border-radius:10px;border:1px solid #8886;background:var(--card);color:var(--fg)}
+textarea{min-height:110px;resize:vertical;font-size:18px}
+.r{display:flex;gap:8px;align-items:center}
+button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:12px;background:var(--bt);color:var(--bf);width:100%;margin-top:8px}
+.grn{background:#2e7d32;color:#fff}.sm{width:auto;padding:12px 16px;margin:0}
+#st,#rs{font-size:13px;opacity:.85;min-height:18px;margin-top:4px}
+#ro{background:var(--card);border-radius:12px;padding:14px;font-size:21px;min-height:90px;white-space:pre-wrap;margin-top:8px}
+.ft{text-align:center;font-size:12px;opacity:.6;margin:18px 0 6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:9;text-align:center;max-width:90%}
+</style></head><body><div class="w">
+<h1>💬 Chat Translator</h1>
+<div class="tabs"><button id="t1" class="on">✍️ எழுதி அனுப்பு</button><button id="t2">📖 வந்ததைப் படி</button></div>
+
+<div id="p1" class="pg on">
+ <div class="r"><div style="flex:1"><label>நான் எழுதும் மொழி</label><select id="fl"></select></div>
+ <button id="sw" class="sm" style="margin-top:22px">⇄</button>
+ <div style="flex:1"><label>மொழிபெயர்ப்பு மொழி</label><select id="tl"></select></div></div>
+ <label>உங்கள் உரை (தட்டச்சு அல்லது 🎤)</label>
+ <textarea id="src" placeholder="இங்கே தமிழில் எழுதுங்கள்..."></textarea>
+ <button id="mic">🎤 பேசி எழுது</button>
+ <label>மொழிபெயர்ப்பு (தேவைப்பட்டால் திருத்தலாம்)</label>
+ <textarea id="out"></textarea><div id="st"></div>
+ <label>WhatsApp எண் (விருப்பம், நாட்டு குறியுடன்: 919876543210). காலியாக விட்டால் யாருக்கு என்று WhatsApp-இல் தேர்வு செய்யலாம்</label>
+ <input type="text" id="num" inputmode="numeric" placeholder="91XXXXXXXXXX">
+ <label><input type="checkbox" id="both"> மொழிபெயர்ப்புடன் என் மூல உரையையும் சேர்த்து அனுப்பு</label>
+ <button id="wa" class="grn">📲 WhatsApp-க்கு அனுப்பு</button>
+ <button id="cp">📋 மொழிபெயர்ப்பை Copy செய்</button>
+</div>
+
+<div id="p2" class="pg">
+ <label>எனக்கு புரியும் மொழி</label><select id="ml"></select>
+ <label>வந்த செய்தியை இங்கே ஒட்டுங்கள் (எந்த மொழியும்)</label>
+ <textarea id="rin" placeholder="WhatsApp-இல் செய்தியை Copy செய்து இங்கே Paste செய்யுங்கள்..."></textarea>
+ <button id="ps">📋 Clipboard-இலிருந்து ஒட்டு</button>
+ <div id="rs"></div><div id="ro"></div>
+ <button id="rp" class="grn">↩ இதற்குப் பதில் எழுது</button>
+</div>
+<div class="ft">Created by Sri Hari</div></div><div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const L=[['ta','ta-IN','தமிழ்'],['hi','hi-IN','हिन्दी'],['en','en-IN','English'],['te','te-IN','తెలుగు'],['kn','kn-IN','ಕನ್ನಡ'],['ml','ml-IN','മലയാളം'],['bn','bn-IN','বাংলা'],['mr','mr-IN','मराठी'],['gu','gu-IN','ગુજરાતી'],['pa','pa-IN','ਪੰਜਾਬੀ'],['ur','ur-IN','اردو']];
+const CAP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const SR=CAP?Capacitor.Plugins.SpeechRecognition:null,CB=CAP?Capacitor.Plugins.Clipboard:null;
+const E=encodeURIComponent,loc=c=>(L.find(l=>l[0]==c)||[0,'en-IN'])[1],nm=c=>(L.find(l=>l[0]==c)||[c,c,c])[2];
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem('ct_'+k)||'';localStorage.setItem('ct_'+k,v)}catch(e){return ''}};
+['fl','tl','ml'].forEach(id=>L.forEach(l=>{const o=document.createElement('option');o.value=l[0];o.textContent=l[2];$(id).appendChild(o)}));
+$('fl').value=ls('fl')||'ta';$('tl').value=ls('tl')||'hi';$('ml').value=ls('ml')||'ta';$('num').value=ls('num');
+let detected='hi';
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
+function tab(n){$('p1').classList.toggle('on',n==1);$('p2').classList.toggle('on',n==2);$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2)}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+
+// இலவச மொழிபெயர்ப்பு சேவைகள் - எல்லாம் ஒரே நேரத்தில் முயன்று முதலில் வருவதை எடுக்கும்
+async function jget(u,ms=8000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+const bad=s=>!s||/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE|PLEASE SELECT/i.test(s);
+const eng=[
+ async(t,f,to)=>{const j=await jget('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+f+'&tl='+to+'&dt=t&q='+E(t));return{text:j[0].map(x=>x[0]).join(''),src:j[2]||f}},
+ async(t,f,to)=>{const j=await jget('https://lingva.ml/api/v1/'+f+'/'+to+'/'+E(t));return{text:j.translation,src:(j.info&&j.info.detectedSource)||f}},
+ async(t,f,to)=>{if(f=='auto')throw new Error('x');const j=await jget('https://api.mymemory.translated.net/get?q='+E(t)+'&langpair='+f+'|'+to);return{text:j.responseData.translatedText,src:f}}];
+function tr(t,f,to){return Promise.any(eng.map(e=>e(t,f,to).then(r=>{if(bad(r.text))throw new Error('bad');return r})))}
+
+// எழுது tab
+let seq1=0,tm1;
+async function go(){const t=$('src').value.trim(),n=++seq1;if(!t){$('out').value='';$('st').textContent='';return}
+ $('st').textContent='⏳ மொழிபெயர்க்கிறது...';
+ try{const r=await tr(t,$('fl').value,$('tl').value);if(n!=seq1)return;$('out').value=r.text;$('st').textContent='✅ தயார் - தவறு இருந்தால் மேலே திருத்தலாம்'}
+ catch(e){if(n==seq1)$('st').textContent='⚠ மொழிபெயர்க்க முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்'}}
+$('src').oninput=()=>{clearTimeout(tm1);tm1=setTimeout(go,700)};
+['fl','tl'].forEach(i=>$(i).onchange=()=>{ls(i,$(i).value);go()});
+$('sw').onclick=()=>{const a=$('fl').value;$('fl').value=$('tl').value;$('tl').value=a;ls('fl',$('fl').value);ls('tl',$('tl').value);$('src').value=$('out').value;go()};
+$('num').onchange=()=>ls('num',$('num').value);
+$('mic').onclick=async()=>{const lang=loc($('fl').value);
+ const add=t=>{if(t){$('src').value+=($('src').value?' ':'')+t;go()}};
+ if(CAP){try{const p=await SR.requestPermissions();if(p.speechRecognition==='denied')return toast('மைக் அனுமதி தேவை');
+   const r=await SR.start({language:lang,maxResults:1,prompt:'பேசுங்கள்...',partialResults:false,popup:true});add(r&&r.matches&&r.matches[0])}catch(e){toast('குரல் அறிதல் முடியவில்லை')}}
+ else{const W=window.SpeechRecognition||window.webkitSpeechRecognition;if(!W)return toast('Chrome பயன்படுத்தவும்');
+  const r=new W();r.lang=lang;r.onresult=e=>add(e.results[0][0].transcript);r.onerror=()=>toast('குரல் அறிதல் முடியவில்லை');r.start()}};
+$('wa').onclick=()=>{let t=$('out').value.trim();if(!t)return toast('மொழிபெயர்ப்பு காலியாக உள்ளது');
+ if($('both').checked)t+='\n\n'+$('src').value.trim();
+ const n=$('num').value.replace(/\D/g,'');ls('num',$('num').value);
+ location.href='https://wa.me/'+n+'?text='+E(t)};
+$('cp').onclick=async()=>{const t=$('out').value;if(!t)return;
+ try{if(CAP&&Capacitor.Plugins.Clipboard)await Capacitor.Plugins.Clipboard.write({string:t});else await navigator.clipboard.writeText(t);toast('Copy ஆனது ✅')}catch(e){$('out').select();toast('உரையைத் தேர்ந்து Copy செய்யுங்கள்')}};
+
+// படி tab
+let seq2=0,tm2;
+async function rd(){const t=$('rin').value.trim(),n=++seq2;if(!t){$('ro').textContent='';$('rs').textContent='';return}
+ $('rs').textContent='⏳ மொழிபெயர்க்கிறது...';
+ try{const r=await tr(t,'auto',$('ml').value);if(n!=seq2)return;$('ro').textContent=r.text;detected=r.src;$('rs').textContent='கண்டறிந்த மொழி: '+nm(r.src)}
+ catch(e){if(n==seq2)$('rs').textContent='⚠ மொழிபெயர்க்க முடியவில்லை. இணையத்தைச் சரிபார்க்கவும்'}}
+$('rin').oninput=()=>{clearTimeout(tm2);tm2=setTimeout(rd,700)};
+$('ml').onchange=()=>{ls('ml',$('ml').value);rd()};
+$('ps').onclick=async()=>{try{let t='';if(CB){t=(await CB.read()).value||''}else t=await navigator.clipboard.readText();
+ if(t){$('rin').value=t;rd()}else toast('Clipboard காலியாக உள்ளது')}catch(e){toast('ஒட்ட முடியவில்லை - பெட்டியை நீண்ட அழுத்தி Paste செய்யுங்கள்')}};
+$('rp').onclick=()=>{if(L.some(l=>l[0]==detected))$('tl').value=detected;$('fl').value=$('ml').value;ls('fl',$('fl').value);ls('tl',$('tl').value);
+ $('src').value='';$('out').value='';tab(1);$('src').focus()};
+</script></body></html>
