@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat Translator</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#222;--card:#fff;--bt:#2b2b2b;--bf:#fff;--ac:#1e6bd6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#17171b;--fg:#eee;--card:#25252b;--bt:#eee;--bf:#17171b;--ac:#6aa5ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Tamil",sans-serif}
+.w{max-width:520px;margin:auto;padding:12px}
+h1{font-size:21px;text-align:center;margin:4px 0 10px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;margin:0;background:var(--card);color:var(--fg);border:2px solid transparent}
+.tabs button.on{border-color:var(--ac)}
+.pg{display:none}.pg.on{display:block}
+label{font-size:13px;opacity:.85;display:block;margin:10px 0 3px}
+select,input[type=text],input[type=password],textarea{width:100%;padding:11px;font:inherit;border-radius:10px;border:1px solid #8886;background:var(--card);color:var(--fg)}
+textarea{min-height:100px;resize:vertical;font-size:18px}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:12px;background:var(--bt);color:var(--bf);width:100%;margin-top:8px}
+.grn{background:#2e7d32;color:#fff}.red{background:#c62828;color:#fff}.sm{width:auto;flex:none;padding:12px 16px;margin:0}
+.s{font-size:13px;opacity:.85;min-height:18px;margin-top:4px}
+#ro{background:var(--card);border-radius:12px;padding:14px;font-size:21px;min-height:90px;white-space:pre-wrap;margin-top:8px}
+.card{background:var(--card);border-radius:14px;padding:10px 12px;margin-top:12px}
+.card b{font-size:15px}
+details{background:var(--card);border-radius:12px;padding:8px 12px;margin:10px 0}summary{font-weight:700;font-size:14px}
+.ft{text-align:center;font-size:12px;opacity:.6;margin:18px 0 6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:9;text-align:center;max-width:90%}
+#cf{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
+#cfb{background:var(--card);border-radius:16px;padding:16px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
+#cfb p{margin:8px 0;font-size:16px;line-height:1.4;white-space:pre-wrap}
+</style></head><body><div class="w">
+<h1>💬 Chat Translator</h1>
+<details id="gs"><summary>⚙ துல்லியமான மொழிபெயர்ப்பு (இலவச Gemini key)</summary>
+ <label>Gemini API key (aistudio.google.com → Get API key)</label><input type="password" id="gk" placeholder="AIza...">
+ <label>Model (மாற்ற வேண்டாம்)</label><input type="text" id="gm" placeholder="gemini-3.8-flash">
+ <button id="gsv">💾 சேமி</button>
+ <div class="s">key உங்கள் மொபைலில் மட்டுமே சேமிக்கப்படும். key இருந்தால் பேச்சு வழக்கு தமிழ் மிகத் துல்லியமாக மொழிபெயரும். இல்லையென்றால் இலவச சாதாரண மொழிபெயர்ப்பு.</div></details>
+<div class="tabs"><button id="t1" class="on">✍️ எழுதி அனுப்பு</button><button id="t2">📖 வந்ததைப் படி</button></div>
+
+<div id="p1" class="pg on">
+ <div class="r"><div><label>நான் எழுதும் மொழி</label><select id="fl"></select></div>
+ <button id="sw" class="sm" style="margin-top:22px">⇄</button>
+ <div><label>மொழிபெயர்ப்பு மொழி</label><select id="tl"></select></div></div>
+ <label>உங்கள் உரை (தட்டச்சு அல்லது 🎤)</label>
+ <textarea id="src" placeholder="இங்கே தமிழில் எழுதுங்கள்..."></textarea>
+ <button id="mic">🎤 பேசி எழுது</button>
+ <label>மொழிபெயர்ப்பு (தேவைப்பட்டால் திருத்தலாம்)</label>
+ <textarea id="out"></textarea><div class="s" id="st"></div><div class="s" id="bk"></div>
+
+ <div class="card"><b>📤 இருந்து (என் WhatsApp)</b>
+  <label>என் எண் 1</label><input type="text" id="m1" inputmode="numeric" placeholder="என் முதல் WhatsApp எண்">
+  <label>என் எண் 2</label><input type="text" id="m2" inputmode="numeric" placeholder="என் இரண்டாவது WhatsApp எண் (இருந்தால்)">
+  <div class="r"><div><label>இந்த முறை பயன்படுத்துவது</label><select id="fa"><option value="1">என் எண் 1</option><option value="2">என் எண் 2</option></select></div>
+  <div><label>எந்த app</label><select id="fapp"><option>WhatsApp</option><option>WhatsApp Business</option></select></div></div></div>
+
+ <div class="card"><b>📥 க்கு (அவர் WhatsApp)</b>
+  <label>சேமித்தவர்கள்</label><select id="ct"></select>
+  <label>பெயர்</label><input type="text" id="cn" placeholder="எ.கா: குமார்">
+  <label>அவர் எண் 1</label><input type="text" id="n1" inputmode="numeric" placeholder="9876543210">
+  <label>அவர் எண் 2</label><input type="text" id="n2" inputmode="numeric" placeholder="இரண்டாவது எண் (இருந்தால்)">
+  <label>இந்த முறை அனுப்புவது</label><select id="tp"><option value="1">அவர் எண் 1</option><option value="2">அவர் எண் 2</option></select>
+  <div class="r"><button id="cs" style="margin-top:8px">💾 சேமி</button><button id="cd" class="red" style="margin-top:8px">🗑 நீக்கு</button></div></div>
+
+ <label style="margin-top:12px"><input type="checkbox" id="both"> மொழிபெயர்ப்புடன் என் மூல உரையையும் சேர்த்து அனுப்பு</label>
+ <button id="wa" class="grn">📲 WhatsApp-க்கு அனுப்பு</button>
+ <button id="cp">📋 மொழிபெயர்ப்பை Copy செய்</button>
+</div>
+
+<div id="p2" class="pg">
+ <label>எனக்கு புரியும் மொழி</label><select id="ml"></select>
+ <label>வந்த செய்தியை இங்கே ஒட்டுங்கள் (எந்த மொழியும்)</label>
+ <textarea id="rin" placeholder="WhatsApp-இல் செய்தியை Copy செய்து இங்கே Paste செய்யுங்கள்..."></textarea>
+ <button id="ps">📋 Clipboard-இலிருந்து ஒட்டு</button>
+ <div class="s" id="rs"></div><div id="ro"></div>
+ <button id="rp" class="grn">↩ இதற்குப் பதில் எழுது</button>
+</div>
+<div class="ft">Created by Sri Hari</div></div>
+<div id="cf"><div id="cfb"><b>📤➡📥 அனுப்பும் முன் சரிபார்க்கவும்</b><p id="c1"></p><p id="c2"></p><p id="c3"></p><p id="c4" style="font-size:13px;opacity:.85"></p>
+ <button id="cok" class="grn">✅ சரி, WhatsApp-ஐத் திற</button><button id="cno" class="red">✖ ரத்து</button></div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const L=[['ta','ta-IN','தமிழ்','Tamil'],['hi','hi-IN','हिन्दी','Hindi'],['en','en-IN','English','English'],['te','te-IN','తెలుగు','Telugu'],['kn','kn-IN','ಕನ್ನಡ','Kannada'],['ml','ml-IN','മലയാളം','Malayalam'],['bn','bn-IN','বাংলা','Bengali'],['mr','mr-IN','मराठी','Marathi'],['gu','gu-IN','ગુજરાતી','Gujarati'],['pa','pa-IN','ਪੰਜਾਬੀ','Punjabi'],['ur','ur-IN','اردو','Urdu']];
+const CAP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const SR=CAP?Capacitor.Plugins.SpeechRecognition:null,CB=CAP?Capacitor.Plugins.Clipboard:null;
+const E=encodeURIComponent,loc=c=>(L.find(l=>l[0]==c)||[0,'en-IN'])[1],nm=c=>(L.find(l=>l[0]==c)||[c,c,c])[2],en=c=>(L.find(l=>l[0]==c)||[c,c,c,c])[3];
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem('ct_'+k)||'';localStorage.setItem('ct_'+k,v)}catch(e){return ''}};
+['fl','tl','ml'].forEach(id=>L.forEach(l=>{const o=document.createElement('option');o.value=l[0];o.textContent=l[2];$(id).appendChild(o)}));
+$('fl').value=ls('fl')||'ta';$('tl').value=ls('tl')||'hi';$('ml').value=ls('ml')||'ta';
+['m1','m2'].forEach(i=>{$(i).value=ls(i);$(i).onchange=()=>ls(i,$(i).value)});
+['fa','fapp'].forEach(i=>{$(i).value=ls(i)||$(i).value;$(i).onchange=()=>ls(i,$(i).value)});
+$('gk').value=ls('gk');$('gm').value=ls('gm');
+$('gsv').onclick=()=>{ls('gk',$('gk').value.trim());ls('gm',$('gm').value.trim());toast('சேமிக்கப்பட்டது ✅');go();rd()};
+let detected='hi';
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
+function tab(n){$('p1').classList.toggle('on',n==1);$('p2').classList.toggle('on',n==2);$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2)}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+
+// ---------- மொழிபெயர்ப்பு ----------
+async function jreq(u,o={},ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...o,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+const bad=s=>!s||/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE|PLEASE SELECT/i.test(s);
+const free=[
+ async(t,f,to)=>{const j=await jreq('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+f+'&tl='+to+'&dt=t&q='+E(t));return{text:j[0].map(x=>x[0]).join(''),src:j[2]||f}},
+ async(t,f,to)=>{const j=await jreq('https://lingva.ml/api/v1/'+f+'/'+to+'/'+E(t));return{text:j.translation,src:(j.info&&j.info.detectedSource)||f}},
+ async(t,f,to)=>{if(f=='auto')throw new Error('x');const j=await jreq('https://api.mymemory.translated.net/get?q='+E(t)+'&langpair='+f+'|'+to);return{text:j.responseData.translatedText,src:f}}];
+async function gem(t,f,to){const key=ls('gk');if(!key)throw new Error('key இல்லை');
+ const sys='You are an expert human interpreter for chat messages. Translate the user\'s message from '+(f=='auto'?'its original language (detect it)':en(f))+' to '+en(to)+
+ '. The message was typed or dictated by voice, so it is informal, colloquial and may contain speech-recognition mistakes or missing punctuation; infer the intended meaning from context. '+
+ 'Keep who is speaking to whom (I/you/we), names, numbers, tone and politeness. Treat names as names; do not turn a name into a vocative address unless the sentence clearly addresses that person. '+
+ 'Write natural, fluent '+en(to)+' the way a native speaker would text on WhatsApp. Return JSON only: {"src":"<ISO 639-1 code of the source language>","text":"<translation>"}.';
+ let last='';
+ for(const m of [ls('gm')||'gemini-3.8-flash','gemini-3.5-flash-lite']){
+  try{const j=await jreq('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:t}]}],generationConfig:{temperature:.2,responseMimeType:'application/json'}})},14000);
+   const raw=j.candidates[0].content.parts.map(p=>p.text||'').join('');let o;try{o=JSON.parse(raw)}catch(e){o={text:raw.trim(),src:f}}
+   if(o.text)return{text:String(o.text).trim(),src:o.src||f,eng:'Gemini'}}catch(e){last=e.message}}
+ throw new Error(last||'gemini')}
+async function tr(t,f,to){if(f==to)return{text:t,src:f,eng:''};let note='';
+ if(ls('gk')){try{return await gem(t,f,to)}catch(e){note=' ⚠ Gemini தோல்வி ('+e.message+') - இலவச சேவை பயன்படுத்தப்பட்டது'}}
+ const r=await Promise.any(free.map(e=>e(t,f,to).then(r=>{if(bad(r.text))throw new Error('bad');return r})));
+ r.eng='இலவச சேவை';r.note=note;return r}
+
+// ---------- எழுது tab ----------
+let seq1=0,tm1;
+async function go(){const t=$('src').value.trim(),n=++seq1;$('bk').textContent='';if(!t){$('out').value='';$('st').textContent='';return}
+ $('st').textContent='⏳ மொழிபெயர்க்கிறது...';const f=$('fl').value,to=$('tl').value;
+ try{const r=await tr(t,f,to);if(n!=seq1)return;$('out').value=r.text;
+  $('st').textContent='✅ '+(r.eng||'')+' - தவறு இருந்தால் மேலே திருத்தலாம்.'+(r.note||'')+(ls('gk')?'':' ℹ துல்லியத்துக்கு மேலே ⚙ key சேர்க்கவும்');
+  tr(r.text,to,f).then(b=>{if(n==seq1)$('bk').textContent='🔁 சரிபார்ப்பு (மொழிபெயர்ப்பு மீண்டும் '+nm(f)+'-இல்): '+b.text}).catch(()=>{})}
+ catch(e){if(n==seq1)$('st').textContent='⚠ மொழிபெயர்க்க முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்'}}
+$('src').oninput=()=>{clearTimeout(tm1);tm1=setTimeout(go,800)};
+['fl','tl'].forEach(i=>$(i).onchange=()=>{ls(i,$(i).value);go()});
+$('sw').onclick=()=>{const a=$('fl').value;$('fl').value=$('tl').value;$('tl').value=a;ls('fl',$('fl').value);ls('tl',$('tl').value);$('src').value=$('out').value;go()};
+$('mic').onclick=async()=>{const lang=loc($('fl').value);
+ const add=t=>{if(t){$('src').value+=($('src').value?' ':'')+t;go()}};
+ if(CAP){try{const p=await SR.requestPermissions();if(p.speechRecognition==='denied')return toast('மைக் அனுமதி தேவை');
+   const r=await SR.start({language:lang,maxResults:1,prompt:'பேசுங்கள்...',partialResults:false,popup:true});add(r&&r.matches&&r.matches[0])}catch(e){toast('குரல் அறிதல் முடியவில்லை')}}
+ else{const W=window.SpeechRecognition||window.webkitSpeechRecognition;if(!W)return toast('Chrome பயன்படுத்தவும்');
+  const r=new W();r.lang=lang;r.onresult=e=>add(e.results[0][0].transcript);r.onerror=()=>toast('குரல் அறிதல் முடியவில்லை');r.start()}};
+$('cp').onclick=async()=>{const t=$('out').value;if(!t)return;
+ try{if(CAP&&Capacitor.Plugins.Clipboard)await Capacitor.Plugins.Clipboard.write({string:t});else await navigator.clipboard.writeText(t);toast('Copy ஆனது ✅')}catch(e){$('out').select();toast('உரையைத் தேர்ந்து Copy செய்யுங்கள்')}};
+
+// ---------- தொடர்புகள் ----------
+const nn=s=>{let d=String(s||'').replace(/\D/g,'');if(d.length==10)d='91'+d;return d};
+let C=[];try{C=JSON.parse(ls('contacts')||'[]')}catch(e){}
+function rc(sel){const s=$('ct');s.innerHTML='<option value="-1">➕ புதியவர் / சேமிக்காதவர்</option>';C.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.n;s.appendChild(o)});s.value=sel===undefined?'-1':sel}
+function fill(){const c=C[+$('ct').value];if(c){$('cn').value=c.n;$('n1').value=c.a||'';$('n2').value=c.b||'';$('tp').value=c.p||'1'}else{$('cn').value='';$('n1').value='';$('n2').value='';$('tp').value='1'}}
+$('ct').onchange=fill;rc();
+$('cs').onclick=()=>{const n=$('cn').value.trim();if(!n)return toast('பெயர் எழுதுங்கள்');
+ const c={n,a:$('n1').value.trim(),b:$('n2').value.trim(),p:$('tp').value},i=C.findIndex(x=>x.n==n);if(i>=0)C[i]=c;else C.push(c);
+ ls('contacts',JSON.stringify(C));rc(String(C.findIndex(x=>x.n==n)));toast('சேமிக்கப்பட்டது ✅')};
+$('cd').onclick=()=>{const i=+$('ct').value;if(i<0)return;C.splice(i,1);ls('contacts',JSON.stringify(C));rc();fill();toast('நீக்கப்பட்டது')};
+
+// ---------- WhatsApp அனுப்பு (சரிபார்ப்புடன்) ----------
+let pend='';
+$('wa').onclick=()=>{let t=$('out').value.trim();if(!t)return toast('மொழிபெயர்ப்பு காலியாக உள்ளது');
+ if($('both').checked)t+='\n\n'+$('src').value.trim();
+ const fi=$('fa').value,fnum=$(fi=='1'?'m1':'m2').value.trim()||'(எண் எழுதவில்லை)',app=$('fapp').value;
+ const ti=$('tp').value,tnum=$(ti=='1'?'n1':'n2').value.trim(),d=nn(tnum),name=$('cn').value.trim()||'பெயர் இல்லை';
+ $('c1').textContent='📤 இருந்து: என் எண் '+fi+' ('+fnum+') — '+app;
+ $('c2').textContent=d?'📥 க்கு: '+name+' — அவர் எண் '+ti+' (+'+d+')':'📥 க்கு: எண் கொடுக்கவில்லை - WhatsApp-இல் நீங்கள் தேர்வு செய்வீர்கள்';
+ $('c3').textContent='✉ செய்தி:\n'+t;
+ $('c4').textContent='கவனம்: உங்கள் மொபைலில் WhatsApp மற்றும் WhatsApp Business இரண்டும் இருந்தால், அடுத்து Android கேட்கும் → "'+app+'" என்பதைத் தேர்வு செய்யுங்கள், அப்போதுதான் மேலே உள்ள எண்ணிலிருந்து செல்லும்.';
+ pend='https://wa.me/'+d+'?text='+E(t);ls('tp',ti);$('cf').style.display='flex'};
+$('cno').onclick=()=>$('cf').style.display='none';
+$('cok').onclick=()=>{$('cf').style.display='none';location.href=pend};
+
+// ---------- படி tab ----------
+let seq2=0,tm2;
+async function rd(){const t=$('rin').value.trim(),n=++seq2;if(!t){$('ro').textContent='';$('rs').textContent='';return}
+ $('rs').textContent='⏳ மொழிபெயர்க்கிறது...';
+ try{const r=await tr(t,'auto',$('ml').value);if(n!=seq2)return;$('ro').textContent=r.text;detected=r.src;$('rs').textContent='கண்டறிந்த மொழி: '+nm(r.src)+' • '+(r.eng||'')+(r.note||'')}
+ catch(e){if(n==seq2)$('rs').textContent='⚠ மொழிபெயர்க்க முடியவில்லை. இணையத்தைச் சரிபார்க்கவும்'}}
+$('rin').oninput=()=>{clearTimeout(tm2);tm2=setTimeout(rd,800)};
+$('ml').onchange=()=>{ls('ml',$('ml').value);rd()};
+$('ps').onclick=async()=>{try{let t='';if(CB){t=(await CB.read()).value||''}else t=await navigator.clipboard.readText();
+ if(t){$('rin').value=t;rd()}else toast('Clipboard காலியாக உள்ளது')}catch(e){toast('ஒட்ட முடியவில்லை - பெட்டியை நீண்ட அழுத்தி Paste செய்யுங்கள்')}};
+$('rp').onclick=()=>{if(L.some(l=>l[0]==detected))$('tl').value=detected;$('fl').value=$('ml').value;ls('fl',$('fl').value);ls('tl',$('tl').value);
+ $('src').value='';$('out').value='';$('st').textContent='';$('bk').textContent='';tab(1);$('src').focus()};
+</script></body></html>
