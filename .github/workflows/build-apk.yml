@@ -16,6 +16,8 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install --legacy-peer-deps
       - run: npx cap add android
+      - name: Make app icon and splash screen
+        run: npx capacitor-assets generate --android
       - name: Add mic permission and speech service query
         run: |
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /><queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
